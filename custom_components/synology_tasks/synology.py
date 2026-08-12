@@ -37,6 +37,7 @@ from .const import (
     CONFIG_DEVICE_ID,
     DATA_CODE_KEY,
     DATA_DEVICE_ID_KEY,
+    DATA_DEVICE_ID_KEY_V7,
     DATA_ERROR_KEY,
     DATA_KEY,
     DATA_SID_KEY,
@@ -195,7 +196,8 @@ class SynologyDSM:
         self._sid = data.get(DATA_SID_KEY)
         self._synotoken = data.get(DATA_SYNOTOKEN_KEY)
 
-        device_id = data.get(DATA_DEVICE_ID_KEY)
+        # DSM API < 7 returns "did"; API >= 7 returns "device_id" instead.
+        device_id = data.get(DATA_DEVICE_ID_KEY) or data.get(DATA_DEVICE_ID_KEY_V7)
         if device_id:
             self._device_id = device_id
             self._persist_device_id(device_id)

@@ -57,7 +57,10 @@ DATA_SYNOTOKEN_KEY = "synotoken"
 DATA_SUCCESS_KEY = "success"
 DATA_ERROR_KEY = "error"
 DATA_CODE_KEY = "code"
+# DSM API < 7 returns the device token under "did"; API >= 7 returns it
+# under "device_id" instead. Check both.
 DATA_DEVICE_ID_KEY = "did"
+DATA_DEVICE_ID_KEY_V7 = "device_id"
 
 # Config Entry Keys
 CONFIG_DSM_ENTRY_ID = "dsm_entry_id"
