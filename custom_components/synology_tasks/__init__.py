@@ -6,7 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from homeassistant.components.synology_dsm.const import DOMAIN as SYNOLOGY_DOMAIN
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .const import (
     CONF_COORDINATOR,
@@ -50,8 +50,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # If you do not want to retry setup on failure, use
         # coordinator.async_refresh() instead
         #
-        coordinator = SynologyTasksCoordinator(hass, dsm_entry)
+        coordinator = SynologyTasksCoordinator(hass, dsm_entry, entry)
         await coordinator.async_config_entry_first_refresh()
+    except ConfigEntryAuthFailed:
+        raise
     except Exception as err:
         raise ConfigEntryNotReady from err
 
