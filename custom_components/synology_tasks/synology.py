@@ -11,6 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import (
     API_ENABLE_SYNO_TOKEN,
     API_ERROR_CODE_INVALID_SESSION,
+    API_ERROR_CODE_METHOD_NOT_EXIST,
     API_EVENT_SCHEDULER,
     API_LOGIN,
     API_METHOD_EVENT_SCHEDULER,
@@ -26,6 +27,7 @@ from .const import (
     API_VERSION_EVENT_SCHEDULER,
     API_VERSION_LOGIN,
     API_VERSION_TASK_SCHEDULER,
+    API_VERSION_TASK_SCHEDULER_FALLBACK,
     API_WEBAPI_ENDPOINT,
     API_YES,
     DATA_CODE_KEY,
@@ -73,13 +75,16 @@ class SynologyDSM:
         self._session = None
         self._sid = None
         self._synotoken = None
+        # Some DSM builds only support SYNO.Core.TaskScheduler v2, not v3.
+        # Resolved lazily on the first successful call, then reused.
+        self._task_scheduler_version = API_VERSION_TASK_SCHEDULER
 
     async def get_tasks(self) -> list[Task]:
         """Get list of tasks."""
         params = {
             "api": API_TASK_SCHEDULER,
             "method": API_METHOD_TASK_SCHEDULER,
-            "version": API_VERSION_TASK_SCHEDULER,
+            "version": self._task_scheduler_version,
             "sort_by": API_SORT_BY_NAME,
             "sort_direction": API_SORT_DIRECTION_ASC,
             "limit": API_TASK_LIMIT,
@@ -90,6 +95,23 @@ class SynologyDSM:
             response = await self.hass.async_add_executor_job(
                 self._sync_request, params
             )
+        except SynologyMethodNotExistError:
+            if self._task_scheduler_version == API_VERSION_TASK_SCHEDULER_FALLBACK:
+                raise
+            _LOGGER.debug(
+                "DSM rejected TaskScheduler API v%s, retrying with v%s",
+                self._task_scheduler_version,
+                API_VERSION_TASK_SCHEDULER_FALLBACK,
+            )
+            self._task_scheduler_version = API_VERSION_TASK_SCHEDULER_FALLBACK
+            params["version"] = self._task_scheduler_version
+            try:
+                response = await self.hass.async_add_executor_job(
+                    self._sync_request, params
+                )
+            except Exception as err:
+                _LOGGER.exception("Error getting tasks")
+                raise SynologyTaskRunError from err
         except Exception as err:
             _LOGGER.exception("Error getting tasks")
             raise SynologyTaskRunError from err
@@ -190,6 +212,10 @@ class SynologyDSM:
                 )
             _LOGGER.error("Error requesting: %s", r.text)
             error_message = f"Received error code: {error_code}"
+            if not is_login and error_code == API_ERROR_CODE_METHOD_NOT_EXIST:
+                # Requested API/version combination isn't implemented on
+                # this DSM build. Let callers retry with an older version.
+                raise SynologyMethodNotExistError(error_message)
             raise SynologyDSMAPIError(error_message)
 
         return response
@@ -201,3 +227,13 @@ class SynologyTaskRunError(HomeAssistantError):
 
 class SynologyDSMAPIError(HomeAssistantError):
     """Error to indicate the DSM API error."""
+
+
+class SynologyMethodNotExistError(SynologyDSMAPIError):
+    """
+    Error to indicate the requested API/version combination doesn't exist.
+
+    Raised when DSM rejects a request with error 103 ("method does not
+    exist"), which happens when the requested API method isn't implemented
+    at the requested version on this DSM build.
+    """

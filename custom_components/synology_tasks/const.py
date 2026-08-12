@@ -16,7 +16,11 @@ API_LOGIN = "SYNO.API.Auth"
 API_METHOD_LOGIN = "login"
 API_VERSION_LOGIN = "7"
 API_TASK_SCHEDULER = "SYNO.Core.TaskScheduler"
+# Some DSM builds only implement SYNO.Core.TaskScheduler up to v2 and reject
+# v3 with "method does not exist" (error 103). Try the newest version first
+# and fall back to the older one if DSM rejects it.
 API_VERSION_TASK_SCHEDULER = "3"
+API_VERSION_TASK_SCHEDULER_FALLBACK = "2"
 API_METHOD_TASK_SCHEDULER = "list"
 API_EVENT_SCHEDULER = "SYNO.Core.EventScheduler"
 API_METHOD_EVENT_SCHEDULER = "run"
@@ -76,6 +80,9 @@ API_YES = "yes"
 API_UNKNOWN = "Unknown"
 # DSM returns 119 when the session (SID) is invalid or expired
 API_ERROR_CODE_INVALID_SESSION: Final = 119
+# DSM returns 103 ("method does not exist") when the requested API/version
+# combination isn't implemented on this DSM build
+API_ERROR_CODE_METHOD_NOT_EXIST: Final = 103
 
 # API Endpoint
 API_WEBAPI_ENDPOINT = "/webapi/entry.cgi"
