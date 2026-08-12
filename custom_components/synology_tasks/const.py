@@ -44,7 +44,6 @@ API_TASK_OFFSET = "0"
 # API Request Keys
 API_ENABLE_SYNO_TOKEN = "enable_syno_token"
 API_SYNO_TOKEN = "SynoToken"
-API_SID = "_sid"
 API_OTP_CODE = "otp_code"
 API_ENABLE_DEVICE_TOKEN = "enable_device_token"
 API_DEVICE_NAME = "device_name"

@@ -22,7 +22,6 @@ from .const import (
     API_METHOD_LOGIN,
     API_METHOD_TASK_SCHEDULER,
     API_OTP_CODE,
-    API_SID,
     API_SORT_BY_NAME,
     API_SORT_DIRECTION_ASC,
     API_SYNO_TOKEN,
@@ -226,10 +225,6 @@ class SynologyDSM:
             self._sync_login()
 
         params[API_SYNO_TOKEN] = self._synotoken
-        if not is_login:
-            # Some DSM builds need the session id explicit in the request,
-            # not just carried implicitly via the session's cookie jar.
-            params[API_SID] = self._sid
 
         response: SynologyResponse | None = None
         try:
