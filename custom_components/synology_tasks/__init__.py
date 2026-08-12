@@ -50,7 +50,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # If you do not want to retry setup on failure, use
         # coordinator.async_refresh() instead
         #
-        coordinator = SynologyTasksCoordinator(hass, dsm_entry)
+        coordinator = SynologyTasksCoordinator(hass, dsm_entry, entry)
         await coordinator.async_config_entry_first_refresh()
     except Exception as err:
         raise ConfigEntryNotReady from err
